@@ -1,0 +1,57 @@
+"""Evaluate the saved model on the held-out test set and save metrics/plots."""
+
+from __future__ import annotations
+
+import json
+from pathlib import Path
+
+import matplotlib
+matplotlib.use("Agg")
+import matplotlib.pyplot as plt
+import pandas as pd
+import seaborn as sns
+from joblib import load
+from sklearn.metrics import (accuracy_score, confusion_matrix, f1_score,
+                             precision_score, recall_score, classification_report)
+
+try:
+    from .train import FEATURES, TARGET
+except ImportError:
+    from train import FEATURES, TARGET
+
+
+def evaluate(model_path: str | Path, test_path: str | Path, results_dir: str | Path) -> dict:
+    model, test = load(model_path), pd.read_csv(test_path)
+    X, y = test[FEATURES], test[TARGET].astype(int)
+    predicted = model.predict(X)
+    matrix = confusion_matrix(y, predicted, labels=[0, 1])
+    tn, fp, fn, tp = matrix.ravel()
+    metrics = {
+        "accuracy": float(accuracy_score(y, predicted)),
+        "precision": float(precision_score(y, predicted, zero_division=0)),
+        "recall": float(recall_score(y, predicted, zero_division=0)),
+        "sensitivity": float(tp / (tp + fn)) if tp + fn else 0.0,
+        "f1_score": float(f1_score(y, predicted, zero_division=0)),
+        "confusion_matrix_labels_0_1": matrix.tolist(),
+        "classification_report": classification_report(y, predicted, output_dict=True, zero_division=0),
+    }
+    results_dir = Path(results_dir)
+    results_dir.mkdir(parents=True, exist_ok=True)
+    (results_dir / "evaluation_metrics.json").write_text(json.dumps(metrics, indent=2), encoding="utf-8")
+    fig, ax = plt.subplots(figsize=(6, 5))
+    sns.heatmap(matrix, annot=True, fmt="d", cmap="Blues", cbar=False,
+                xticklabels=["Predicted 0", "Predicted 1"],
+                yticklabels=["Actual 0", "Actual 1"], ax=ax)
+    ax.set_title("Diabetes SVM — Held-out Test Confusion Matrix")
+    ax.set_xlabel("Prediction")
+    ax.set_ylabel("Ground truth")
+    fig.tight_layout()
+    fig.savefig(results_dir / "confusion_matrix.png", dpi=160)
+    plt.close(fig)
+    return metrics
+
+
+if __name__ == "__main__":
+    project = Path(__file__).resolve().parents[1]
+    print(json.dumps(evaluate(project / "models/diabetes_svm_pipeline.joblib",
+                              project / "results/test_split.csv", project / "results"), indent=2))

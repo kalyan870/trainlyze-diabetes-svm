@@ -1,0 +1,10 @@
+__pycache__/
+*.py[cod]
+.venv/
+.ipynb_checkpoints/
+# Keep the requested portable model artifact and small data sample in Git.
+# Exclude the full raw dataset unless you have checked its redistribution terms.
+data/raw/*.csv
+!data/sample/*.csv
+results/train_split.csv
+results/test_split.csv
