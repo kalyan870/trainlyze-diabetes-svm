@@ -8,3 +8,5 @@ data/raw/*.csv
 !data/sample/*.csv
 results/train_split.csv
 results/test_split.csv
+notebooks/trainlyze_diabetes_outputs/
+notebooks/trainlyze_diabetes_outputs.zip

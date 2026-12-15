@@ -1,38 +1,40 @@
 # Trainlyze Project 1: Diabetes Prediction with a Linear SVM
 
-An educational, reproducible binary classification project using Python and Scikit-learn. It is **not a medical diagnostic tool** and must not be used for clinical decisions.
+Educational classification project using the PIMA Indians Diabetes dataset, Pandas, and Scikit-learn. This model is **not a medical diagnostic tool** and must not guide health decisions.
 
-## Requirements from the Trainlyze task
+## Trainlyze requirements
 
-The project follows the PDF's Project 1 requirements: inspect the PIMA Indians Diabetes dataset and zero readings, standardize features, fit and tune a linear Support Vector Classifier, create a prediction function for raw patient measurements, and submit a public repository containing an executed notebook, sample data, results, model weights, requirements, and findings. The Week 1 submission instructions additionally ask for Accuracy, Confusion Matrix, Precision, and Recall. Follow the official Google Form instructions to submit the repository URL; this project does not submit it for you.
+This project loads and explores the PIMA dataset, audits invalid clinical zero values, applies imputation and `StandardScaler` within a leakage-safe Scikit-learn pipeline, trains a linear-kernel SVM, tunes `C` using stratified cross-validation, reports training and held-out test performance, plots a confusion matrix, and exposes a raw-measurement prediction function. The public repository includes the executed notebook, a dataset sample, evaluation charts, the saved Joblib pipeline, this README, and `requirements.txt`.
 
 ## Dataset
 
-The source file is `data/raw/pima-indians-diabetes.csv`, downloaded from the public Brownlee Datasets mirror at <https://raw.githubusercontent.com/jbrownlee/Datasets/master/pima-indians-diabetes.data.csv>. It contains 768 rows, eight predictors, and the `Outcome` target. `data/sample/pima-diabetes-sample.csv` contains the first 25 records for repository preview. The raw source is retained unchanged locally and is ignored by Git; verify dataset redistribution terms before publishing the complete CSV. The dataset is historically associated with Pima Indian women and has important population and representativeness limitations.
+The headerless 768-row source CSV has eight predictors and the `Outcome` label. Its documented fields are `Pregnancies`, `Glucose`, `BloodPressure`, `SkinThickness`, `Insulin`, `BMI`, `DiabetesPedigreeFunction`, `Age`, and `Outcome`. A 25-row preview is provided at `data/sample/pima-diabetes-sample.csv`.
 
-Columns: Pregnancies, Glucose, BloodPressure, SkinThickness, Insulin, BMI, DiabetesPedigreeFunction, Age, Outcome.
+The full CSV is downloaded from the [Brownlee Datasets public mirror](https://raw.githubusercontent.com/jbrownlee/Datasets/master/pima-indians-diabetes.data.csv) when running `src/train.py` if it is not already present. It is kept at `data/raw/pima-indians-diabetes.csv` and excluded from Git by `.gitignore`; the notebook also downloads it directly when needed. Verify redistribution terms before publishing the full dataset yourself. This dataset is historically associated with Pima Indian women and has population and representativeness limitations.
 
-## Method
+## Setup and reproduce
 
-Zeros in Glucose, BloodPressure, SkinThickness, Insulin, and BMI are treated as invalid/missing. Zero pregnancies and the 0/1 outcome are valid. A custom transformer converts only the five clinical zeros to missing values, followed by median imputation and StandardScaler. All preprocessing is inside the Scikit-learn Pipeline, so it is fitted only on each training fold. Data is split once using an 80/20 stratified split and random state 42. GridSearchCV uses stratified five-fold CV to select `C` from 0.01, 0.1, 1, 10, and 100 by F1 score. The SVC kernel is fixed to linear as required.
-
-## Run
-
-Activate the project environment (or create one and install `requirements.txt`), then from this directory run:
+From the repository root, create an isolated environment and install the listed dependencies:
 
 ```powershell
-python src/train.py
-python src/evaluate.py
-jupyter notebook notebooks/diabetes_prediction.ipynb
+python -m venv .venv
+.\.venv\Scripts\Activate.ps1
+python -m pip install -r requirements.txt
 ```
 
-### Run in Google Colab
+Run the pipeline scripts and input-validation checks:
 
-Upload `notebooks/diabetes_prediction.ipynb` to Colab and choose **Runtime → Run all** from the first cell. The notebook is self-contained: it installs only missing libraries, downloads the headerless dataset (with a file-upload fallback), defines the preprocessing/model/prediction code inline, and saves an output ZIP containing the model, metrics, chart, and data sample. Do not run isolated lower cells before the setup and dataset cells.
+```powershell
+python -m src.train
+python -m src.evaluate
+python -m unittest discover -s tests -v
+```
 
-Run every notebook cell from top to bottom. The training script saves the complete fitted pipeline to `models/diabetes_svm_pipeline.joblib`. Evaluation metrics and the confusion matrix are written to `results/`.
+Execute the notebook from the repository root in Jupyter, or upload `notebooks/diabetes_prediction.ipynb` to Colab and select **Runtime > Run all**. The notebook writes its artifacts to the relative `trainlyze_diabetes_outputs/` folder in the current runtime directory and creates a ZIP bundle there. It does not rely on a machine-specific absolute path.
 
-For a prediction from Python:
+Training uses a stratified 80/20 split (`random_state=42`). Five-fold stratified `GridSearchCV` chooses `C` from `[0.01, 0.1, 1, 10, 100]` by F1. Zero values are changed to missing only for Glucose, BloodPressure, SkinThickness, Insulin, and BMI; zero pregnancies and outcome labels are retained. Median imputation, scaling, and the SVM all live in one pipeline, so preprocessing is fit only on training data and separately within each CV fold. The kernel remains linear as required.
+
+## Predict from Python
 
 ```python
 from src.predict import predict_patient
@@ -40,41 +42,48 @@ from src.predict import predict_patient
 patient = {
     "Pregnancies": 2, "Glucose": 120, "BloodPressure": 70,
     "SkinThickness": 25, "Insulin": 80, "BMI": 28.5,
-    "DiabetesPedigreeFunction": 0.35, "Age": 30,
+    "DiabetesPedigreeFunction": 0.45, "Age": 35,
 }
 print(predict_patient(patient))
 ```
 
-The function returns the predicted class and SVM decision margin. The margin is not a calibrated probability.
+The function requires exactly the eight named features and rejects non-numeric, missing, or infinite values. It returns the predicted class and SVM decision margin. The margin is not a calibrated probability.
 
-## Results
+## Measured results
 
-Measured results from the executed workflow (seed 42, fixed stratified 80/20 holdout; 154 test rows):
+Results below come from the fixed stratified holdout (154 test rows); they are dataset measurements, not evidence of clinical performance. Re-run the scripts to regenerate metrics and charts; do not alter these values manually.
 
 | Metric | Test result |
 | --- | ---: |
-| Accuracy | 0.7013 |
-| Precision (positive class) | 0.5909 |
-| Recall / sensitivity (positive class) | 0.4815 |
-| F1 score (positive class) | 0.5306 |
+| Training accuracy | 0.7866 |
+| Testing accuracy | 0.7013 |
+| Precision, positive class | 0.5909 |
+| Recall / sensitivity, positive class | 0.4815 |
+| F1 score, positive class | 0.5306 |
+| Average precision | 0.6732 |
+| Five-fold CV F1 | 0.6524 |
+| Selected `C` | 1 |
 
-Confusion matrix, with rows as actual classes `[0, 1]` and columns as predicted classes `[0, 1]`: `[[82, 18], [28, 26]]`. Five-fold training CV selected `C=1` with mean F1 of 0.6524. These are measurements on this dataset split, not evidence of clinical performance. Machine-readable details are in `results/training_summary.json` and `results/evaluation_metrics.json`; the confusion matrix plot is `results/confusion_matrix.png`.
+The confusion matrix (actual rows, predicted columns; class order `[0, 1]`) is `[[82, 18], [28, 26]]`. The model identified 26 of 54 positive cases in this test split. `results/` includes the confusion matrix, per-class precision/recall/F1 heatmap, and precision-recall curve. See `results/evaluation_metrics.json` and `results/training_summary.json` for the machine-readable metrics.
 
-## Repository layout
+## Repository contents
 
 ```text
-data/raw/       Original local dataset (ignored by Git)
-data/sample/    Small CSV preview for submission
-notebooks/      Executable project notebook
-src/            Preprocessing, training, evaluation, prediction modules
-models/         Exported Joblib pipeline
-results/        Metrics, confusion matrix, split data used for evaluation
+data/sample/       Small PIMA CSV preview
+notebooks/         Executed end-to-end Jupyter notebook
+src/               Preprocessing, training, evaluation, and prediction modules
+tests/             Prediction validation checks (standard library unittest)
+models/            Fitted preprocessing and SVM pipeline (Joblib)
+results/           Metrics, confusion matrix, report plot, PR curve, and split summaries
+requirements.txt   Runtime dependencies
 ```
 
 ## Submission checklist
 
-1. Execute all notebook cells and confirm there are no errors.
-2. Review the reported metrics and charts; do not interpret them as clinical evidence.
-3. Check dataset sharing terms and decide whether the complete data can be committed.
-4. Create a public GitHub repository and push the notebook, sample, results, model artifact, requirements, and README.
-5. Submit the public repository URL through the official Trainlyze Week 1 Google Form.
+- [x] PIMA dataset loading, exploration, and invalid-zero inspection
+- [x] StandardScaler, linear SVM, stratified tuning, and leakage-safe preprocessing
+- [x] Accuracy, precision, recall/sensitivity, F1, and confusion matrix
+- [x] Raw-measurement prediction function and exported Joblib pipeline
+- [x] Executed notebook, data sample, charts, README, and requirements
+- [x] Public GitHub repository: <https://github.com/kalyan870/trainlyze-diabetes-svm>
+- [ ] Submit that repository URL through the official Trainlyze Week 1 Google Form

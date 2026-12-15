@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import json
+from urllib.request import urlopen
 from pathlib import Path
 
 import pandas as pd
@@ -14,15 +15,13 @@ from sklearn.pipeline import Pipeline
 from sklearn.preprocessing import StandardScaler
 from sklearn.svm import SVC
 
-try:
-    from .preprocessing import ClinicalZeroToNaN
-except ImportError:  # script execution from src/
-    from preprocessing import ClinicalZeroToNaN
+from .preprocessing import ClinicalZeroToNaN
 
 
 FEATURES = ["Pregnancies", "Glucose", "BloodPressure", "SkinThickness", "Insulin",
             "BMI", "DiabetesPedigreeFunction", "Age"]
 TARGET = "Outcome"
+DATA_URL = "https://raw.githubusercontent.com/jbrownlee/Datasets/master/pima-indians-diabetes.data.csv"
 
 
 def build_pipeline() -> Pipeline:
@@ -37,6 +36,12 @@ def build_pipeline() -> Pipeline:
 
 def train(data_path: str | Path, model_path: str | Path, results_dir: str | Path,
           random_state: int = 42) -> dict:
+    data_path = Path(data_path)
+    if not data_path.exists():
+        data_path.parent.mkdir(parents=True, exist_ok=True)
+        with urlopen(DATA_URL, timeout=30) as response:
+            data_path.write_bytes(response.read())
+        print(f"Downloaded the PIMA source dataset to {data_path}")
     # The original PIMA CSV is headerless; assign names without altering its raw file.
     data = pd.read_csv(data_path, header=None, names=FEATURES + [TARGET])
     X, y = data[FEATURES], data[TARGET].astype(int)
