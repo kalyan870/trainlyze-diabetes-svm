@@ -2,6 +2,18 @@
 
 Educational classification project using the PIMA Indians Diabetes dataset, Pandas, and Scikit-learn. This model is **not a medical diagnostic tool** and must not guide health decisions.
 
+## Visual results
+
+These charts are saved outputs from the stratified holdout evaluation.
+
+### Confusion matrix
+
+![Diabetes SVM confusion matrix](results/confusion_matrix.png)
+
+### Precision–recall curve
+
+![Diabetes SVM precision-recall curve](results/precision_recall_curve.png)
+
 ## Trainlyze requirements
 
 This project loads and explores the PIMA dataset, audits invalid clinical zero values, applies imputation and `StandardScaler` within a leakage-safe Scikit-learn pipeline, trains a linear-kernel SVM, tunes `C` using stratified cross-validation, reports training and held-out test performance, plots a confusion matrix, and exposes a raw-measurement prediction function. The public repository includes the executed notebook, a dataset sample, evaluation charts, the saved Joblib pipeline, this README, and `requirements.txt`.
