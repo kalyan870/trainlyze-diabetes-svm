@@ -2,6 +2,18 @@
 
 Educational classification project using the PIMA Indians Diabetes dataset, Pandas, and Scikit-learn. This model is **not a medical diagnostic tool** and must not guide health decisions.
 
+## Model workflow
+
+```mermaid
+flowchart LR
+  D[PIMA source data] --> Z[Audit invalid clinical zero values]
+  Z --> S[Stratified 80/20 split]
+  S --> P[Fold-local median imputation and scaling]
+  P --> M[Linear SVM; stratified CV tunes C]
+  M --> E[Held-out metrics and confusion matrix]
+  M --> Q[Raw-measurement prediction helper]
+```
+
 ## Visual results
 
 These charts are saved outputs from the stratified holdout evaluation.
